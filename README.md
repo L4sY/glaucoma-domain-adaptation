@@ -52,7 +52,9 @@ APIC/
    ```
    git config --global user.name "Nombre Apellido"
    git config --global user.email "vuestro@email"
+   git config --global pull.rebase false
    ```
+   La última línea evita que `git pull` se niegue a mezclar cuando otro ha subido cambios a la vez que vosotros.
 
 ## 2. Clonar el repositorio (una vez)
 
@@ -85,7 +87,7 @@ La carpeta `APIC/` la comparte una persona. Los demás: en Google Drive, botón 
 
 **Leed `WORKFLOW.md` antes de programar nada.** Resumen:
 
-- Cada característica de `PROGRESS.md` se hace en su propia rama (`feat/F05-recorte-gamma`) y entra en `main` mediante una Pull Request revisada por otra persona. Nadie hace commit directamente en `main`.
+- Todos subimos a `main`: `git pull` antes de empezar y solo se sube código que funciona. Las pruebas se hacen en los notebooks, sin commits. Ramas solo para cambios grandes o arriesgados.
 - Cada fichero de `src/` tiene un responsable, y los módulos se comunican con funciones de firma fija (los contratos de `WORKFLOW.md`).
 - Si usáis una IA para programar, pasadle `WORKFLOW.md` (o pedidle que lo lea). Muchos asistentes leen `AGENTS.md` automáticamente.
 - En Colab, para traer el código nuevo: `!git -C /content/glaucoma-domain-adaptation pull`. Con `%autoreload 2` no hace falta reiniciar.

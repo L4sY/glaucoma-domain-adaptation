@@ -7,4 +7,4 @@ Antes de escribir o modificar código en este repositorio, lee y sigue **`WORKFL
 - la sección 6 (reglas del proyecto que no se pueden romper),
 - la sección 7 (pasos que debe seguir el asistente).
 
-El estado de cada característica está en **`PROGRESS.md`**. Pregunta siempre qué característica (`Fxx`) y qué rol (A, B o C) tiene la persona antes de empezar, y no trabajes en la rama `main`.
+El estado de cada característica está en **`PROGRESS.md`**. Pregunta siempre qué característica (`Fxx`) y qué rol (A, B o C) tiene la persona antes de empezar. Se trabaja directamente en `main`: solo se sube código que funciona y nunca se reescribe el historial.

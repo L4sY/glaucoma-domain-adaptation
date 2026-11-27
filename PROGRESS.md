@@ -2,9 +2,9 @@
 
 Lista de características de código, quién las hace y en qué estado están. El procedimiento para trabajar en una está en `WORKFLOW.md`, sección 5. Las tareas que no son código (memoria, exposición, correo a los tutores) se siguen en la *Checklist proyecto APIC* de Google Drive.
 
-**Cómo se actualiza:** cada persona edita **solo las filas de sus características**, dentro de su rama, y en la misma Pull Request que la característica. Así no hay conflictos.
+**Cómo se actualiza:** cada persona edita **solo las filas de sus características**: `En curso` al empezar y `Hecho` al terminar, cada vez con su commit. La columna *Rama* solo se rellena si la característica se hace en una rama aparte.
 
-**Estados:** `Pendiente` · `En curso` · `En revisión` · `Hecho` · `Bloqueada`
+**Estados:** `Pendiente` · `En curso` · `Hecho` · `Bloqueada`
 
 **Fechas clave:** 2/12 datos y modelo base listos · 8/12 resultados congelados · 12/12 entrega.
 

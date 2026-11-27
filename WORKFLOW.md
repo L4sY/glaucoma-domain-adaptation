@@ -10,26 +10,33 @@ Documentos relacionados:
 
 ## 1. Idea general
 
-- Cada cosa que se programa es una **característica** con un identificador (`F01`, `F02`...) en `PROGRESS.md`.
-- **Cada característica se hace en su propia rama**, nunca directamente en `main`.
-- Cuando está terminada y probada, se abre un **Pull Request** en GitHub, otra persona lo revisa y se fusiona en `main`.
-- **Cada fichero de `src/` tiene un responsable** (sección 3). Así dos personas no editan el mismo fichero a la vez.
-- Los módulos se comunican mediante **funciones con una firma acordada** (sección 4). Mientras se respete la firma, cada uno puede trabajar en su parte sin esperar a los demás.
+Trabajamos todos sobre `main`, sin Pull Requests ni revisiones obligatorias, para no frenar las pruebas. Lo que evita que nos pisemos es esto:
 
-## 2. Ramas y commits
+- **Cada fichero de `src/` tiene un responsable** (sección 3). Si dos personas no editan el mismo fichero, Git casi nunca da conflictos.
+- **Los módulos se comunican mediante funciones con una firma acordada** (sección 4). Mientras se respete la firma, cada uno puede cambiar su código sin esperar a los demás.
+- **Probar no necesita commits.** Las pruebas se hacen en los notebooks, en Colab. A Git solo sube el código de `src/` cuando funciona.
+- Cada cosa que se programa es una **característica** con un identificador (`F01`, `F02`...) en `PROGRESS.md`, donde se marca su estado.
 
-**`main`** contiene siempre código que funciona. No se hacen commits directamente en `main`.
+## 2. Commits y ramas
 
-**Ramas de característica**: `feat/F<número>-<descripcion-corta>`, en minúsculas y con guiones.
-Ejemplos: `feat/F05-recorte-gamma`, `feat/F11-perdidas-gda`.
-Para arreglar algo ya fusionado: `fix/F<número>-<descripcion>`.
+**Todo va a `main`.** Reglas:
 
-**Mensajes de commit**: empiezan por el identificador entre corchetes y dicen qué cambia, en presente.
-```
-[F05] Recorta GAMMA centrado en el disco con la escala de GLEAM
-[F05] Añade comprobación visual de los recortes
-```
-Commits pequeños: uno por cada cambio que tenga sentido por sí solo.
+1. **`git pull` siempre antes de empezar a trabajar.**
+2. **Solo se suben a `main` cambios que funcionan.** Si algo está a medias, se queda en local sin commit, o en una rama (punto 5).
+3. **Commits pequeños y frecuentes**, con el identificador de la característica delante y en presente:
+   ```
+   [F04] Recorta GAMMA centrado en el disco con la escala de GLEAM
+   [F04] Añade comprobación visual de los recortes
+   ```
+4. **Si el push falla** porque otro ha subido antes: `git pull` (Git mezcla los cambios solo si no habéis tocado el mismo fichero) y otra vez `git push`. Si aparece un conflicto, ver sección 5.
+5. **Ramas solo para cambios gordos o arriesgados**, que pueden dejar `main` sin funcionar durante horas. Por ejemplo, integrar GDA en el bucle de entrenamiento o cambiar un contrato. Se crea con `git checkout -b feat/F18-gda-a`, se trabaja en ella y, cuando funciona, se fusiona:
+   ```
+   git checkout main
+   git pull
+   git merge feat/F18-gda-a
+   git push
+   git branch -d feat/F18-gda-a
+   ```
 
 ## 3. Responsables de cada fichero
 
@@ -54,7 +61,7 @@ Los notebooks se nombran con el rol delante: `A_00_prep.ipynb`, `C_01_domain_gap
 
 ## 4. Contratos entre módulos
 
-Son las funciones que unos módulos llaman de otros. **No se cambia el nombre, los argumentos ni lo que devuelven sin acordarlo los tres.** Si un contrato cambia, se actualiza aquí en la misma Pull Request.
+Son las funciones que unos módulos llaman de otros. **No se cambia el nombre, los argumentos ni lo que devuelven sin acordarlo los tres.** Si un contrato cambia, se actualiza aquí en el mismo commit y se avisa por el grupo.
 
 ### `data.py` (A)
 ```python
@@ -135,33 +142,21 @@ Una fila por ejecución, con estas columnas en este orden:
 
 ## 5. Pasos para implementar una característica
 
-1. **Elegir la característica** en `PROGRESS.md`. Tiene que ser tuya y tener sus dependencias en estado *Hecho*.
-2. **Partir de `main` actualizado:**
-   ```
-   git checkout main
-   git pull
-   git checkout -b feat/F05-recorte-gamma
-   ```
-3. **Marcarla como empezada:** en `PROGRESS.md`, cambia su estado a `En curso` y pon el nombre de la rama. Haz commit (`[F05] Empieza la característica`) y `git push -u origin feat/F05-recorte-gamma`. Así los demás ven que está cogida.
+1. **Elegir la característica** en `PROGRESS.md`. Tiene que ser de tu rol y tener sus dependencias en estado *Hecho*.
+2. **Actualizar:** `git pull`.
+3. **Marcarla como empezada:** en `PROGRESS.md`, cambia su estado a `En curso`. Commit (`[F04] Empieza la característica`) y push. Así los demás ven que está cogida.
 4. **Implementar** solo lo que pide la característica, en los ficheros de los que eres responsable, respetando los contratos de la sección 4.
-5. **Probar** en Colab con el criterio de "Hecho cuando" de `PROGRESS.md`. Borra las salidas de los notebooks antes de hacer commit.
-6. **Traer lo último de `main`** por si alguien ha fusionado algo mientras tanto:
-   ```
-   git fetch
-   git merge origin/main
-   ```
-   Si hay conflictos, resuélvelos (en `PROGRESS.md`, conserva las filas de todos) y vuelve a probar.
-7. **Marcarla como en revisión** en `PROGRESS.md`, commit y `git push`.
-8. **Abrir la Pull Request** en GitHub hacia `main`. Título: `[F05] Recorte de GAMMA`. En la descripción: qué hace, cómo se ha probado y si cambia algún contrato. Asigna a uno de los otros dos como revisor.
-9. **Revisión:** el revisor lo lee, comprueba que respeta los contratos y las reglas de la sección 6, y lo aprueba o pide cambios. No hace falta que sea larga.
-10. **Fusionar** con *Squash and merge*, borrar la rama en GitHub y, en `main`, marcar la característica como `Hecho` en `PROGRESS.md`.
-11. Avisar por el grupo de que está en `main`, sobre todo si otra característica dependía de ella.
+5. **Probar** en Colab con el criterio de "Hecho cuando" de `PROGRESS.md`. Mientras pruebas, puedes subir lo que ya funcione con commits pequeños.
+6. **Terminar:** marca la característica como `Hecho` en `PROGRESS.md`, borra las salidas de los notebooks, commit y push.
+7. **Avisar por el grupo** si otra característica dependía de ella.
+
+**Si hay un conflicto al hacer `git pull`:** VS Code marca el fichero en *Control de código fuente*. Ábrelo, elige qué conservar en cada bloque marcado (en `PROGRESS.md`, conserva las filas de todos), guarda, haz commit y push. Si el conflicto está en un fichero que no es tuyo, no lo resuelvas a ciegas: avisa a su responsable.
 
 **Si una característica se bloquea** (falta algo de otra persona, no funciona y no sabes por qué), ponla como `Bloqueada` en `PROGRESS.md`, explica el motivo en *Notas* y avisa.
 
 ## 6. Reglas del proyecto que no se pueden romper
 
-Vienen del documento de especificación y de las decisiones del grupo. Cualquier código que las rompa se rechaza en la revisión.
+Vienen del documento de especificación y de las decisiones del grupo. Si veis código que las rompe, avisad a su responsable para que lo corrija.
 
 1. **Las etiquetas de GAMMA nunca se usan para entrenar ni para elegir nada** (hiperparámetros, épocas, normalización), salvo en el oráculo. Solo sirven para evaluar en el test de cada fold.
 2. **Todos los experimentos usan las mismas particiones** (`folds.csv`), el mismo preprocesado y la semilla `42` (`utils.set_seed`).
@@ -180,7 +175,7 @@ Si eres un asistente de IA y te han pasado este fichero, sigue estas instruccion
 1. Lee `README.md`, este fichero y `PROGRESS.md`.
 2. Pregunta a la persona **qué característica (`Fxx`) va a implementar y qué rol tiene (A, B o C)**, si no te lo ha dicho.
 3. Comprueba en `PROGRESS.md` que la característica es de ese rol y que sus dependencias están en `Hecho`. Si no es así, díselo antes de seguir.
-4. Comprueba que está en la rama correcta (`git branch --show-current`). Si está en `main`, dale los comandos del paso 2 de la sección 5 y no escribas código hasta que haya creado la rama.
+4. Recuérdale que haga `git pull` antes de empezar. Si el cambio es grande o puede dejar `main` sin funcionar durante un rato (sección 2, punto 5), propón trabajar en una rama.
 
 **Mientras implementas:**
 5. Modifica **solo los ficheros de los que es responsable su rol** (sección 3). Si la tarea necesita cambiar otro fichero, para, explica qué cambio haría falta y en qué fichero, y deja que la persona lo acuerde con el responsable.
@@ -193,16 +188,17 @@ Si eres un asistente de IA y te han pasado este fichero, sigue estas instruccion
 
 **Al terminar:**
 12. Propón **cómo probar** la característica en Colab, según su "Hecho cuando" en `PROGRESS.md`.
-13. Propón los **mensajes de commit** con el formato `[Fxx] ...` (sección 2), uno por cada cambio con sentido propio.
-14. Actualiza **solo la fila de esa característica** en `PROGRESS.md` (estado, rama, notas). No toques las filas de otras personas.
-15. Da a la persona los comandos de los pasos 6 a 8 de la sección 5 y un borrador de título y descripción para la Pull Request.
-16. **No hagas push a `main` ni fusiones Pull Requests.** Eso lo hacen las personas en GitHub.
+13. Propón los **mensajes de commit** con el formato `[Fxx] ...` (sección 2), uno por cada cambio con sentido propio, y recuerda que solo se sube a `main` lo que funciona.
+14. Actualiza **solo la fila de esa característica** en `PROGRESS.md`. No toques las filas de otras personas.
+15. Dale los comandos para subirlo: `git pull`, commit y `git push`.
+16. **No uses `git push --force`, `git reset --hard` sobre commits ya subidos ni nada que reescriba el historial de `main`.**
 
 ## 8. Configuración de GitHub (lo hace el dueño del repositorio, una vez)
 
 1. **Settings → Collaborators → Add people**: añadir a los otros dos con permiso de escritura.
-2. **Settings → Branches → Add branch ruleset** (o *Add rule*) sobre `main`:
-   - *Require a pull request before merging*, con 1 aprobación.
-   - *Block force pushes*.
-   Así nadie puede subir directamente a `main` por error.
-3. **Settings → General → Pull Requests**: dejar activado *Allow squash merging* y activar *Automatically delete head branches*.
+2. **Settings → Rules → Rulesets → New ruleset → New branch ruleset**:
+   - *Ruleset name*: `proteger-main`; *Enforcement status*: **Active**.
+   - *Target branches*: **Add target → Include default branch**.
+   - Marcar **Restrict deletions** y **Block force pushes**. **No** marcar *Require a pull request before merging*.
+   - **Create**.
+   Así se puede subir directamente a `main`, pero nadie puede borrarla ni reescribir su historial por error.
