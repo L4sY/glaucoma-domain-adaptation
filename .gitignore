@@ -1,0 +1,29 @@
+# Datos, resultados y modelos: van en Google Drive (APIC/), no en Git
+data/
+results/
+checkpoints/
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Credenciales
+.env
+*token*
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

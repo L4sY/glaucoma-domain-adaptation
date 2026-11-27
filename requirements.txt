@@ -1,0 +1,4 @@
+# Colab ya trae torch, torchvision, numpy, pandas, scikit-learn, matplotlib y opencv.
+# Aquí van solo las dependencias extra que se instalan en cada sesión.
+tqdm
+seaborn
