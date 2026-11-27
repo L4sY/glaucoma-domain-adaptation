@@ -13,14 +13,19 @@ Se entrena un clasificador de glaucoma (sin glaucoma frente a glaucoma) con imá
 ```
 glaucoma-domain-adaptation/
 ├── src/                  Código compartido (lo importan los notebooks)
-│   ├── data.py           Carga de GLEAM y GAMMA, recortes, particiones, normalizaciones
-│   ├── models.py         ResNet-50 (congelada hasta layer3) y cabezas G/F
-│   ├── losses.py         Pérdidas: Ld, Llr, ponderación, CORAL, inversión de gradiente
-│   ├── train.py          Bucle de entrenamiento para todos los métodos
-│   ├── evaluate.py       Métricas, bootstrap, t-SNE, distancia entre dominios
-│   └── utils.py          Semillas, rutas, guardado de resultados
-├── notebooks/            Un notebook por tarea; solo llaman a funciones de src/
-│   └── 00_setup_colab.ipynb   Plantilla de la primera celda (copiadla en cada notebook)
+│   ├── data.py           A · Carga de GLEAM y GAMMA, recortes, particiones, normalizaciones
+│   ├── models.py         B · ResNet-50 (congelada hasta layer3) y subredes G/F
+│   ├── train.py          B · Bucle de entrenamiento común y registro de métodos
+│   ├── evaluate.py       B · Métricas, bootstrap, fracción recuperada
+│   ├── losses.py         C · Pérdidas de adaptación
+│   ├── domain.py         C · Distancia entre dominios y t-SNE
+│   ├── utils.py          todos · Semillas, rutas, guardado de resultados
+│   └── methods/          Un fichero por método: source, coral, dann (B) y gda (C)
+├── notebooks/            Cada uno los suyos (A_*, B_*, C_*); solo llaman a funciones de src/
+│   └── 00_setup_colab.ipynb   Plantilla de la primera celda
+├── WORKFLOW.md           Cómo trabajamos: ramas, contratos, reglas e instrucciones para la IA
+├── PROGRESS.md           Características, responsables y estado
+├── AGENTS.md             Indicación para asistentes de IA (remite a WORKFLOW.md)
 ├── requirements.txt      Dependencias que no trae Colab
 └── README.md
 ```
@@ -76,31 +81,20 @@ La carpeta `APIC/` la comparte una persona. Los demás: en Google Drive, botón 
 
 > También podéis trabajar desde Colab en el navegador: abrid el notebook desde GitHub (*Archivo → Abrir cuaderno → GitHub*) y ejecutad la misma celda. En ese caso Drive se monta con `drive.mount('/content/drive')`.
 
-## 6. Flujo de trabajo diario
+## 6. Cómo trabajamos
 
-1. **Antes de empezar**: en VS Code, *Control de código fuente* (`Ctrl+Shift+G`) → **Sync** (o `git pull`).
-2. Editad el código en los `.py` de `src/` en VS Code.
-3. Guardad, haced **commit** con un mensaje claro y **Sync** para subirlo.
-4. En el notebook conectado a Colab, actualizad el código del runtime:
-   ```python
-   !cd /content/glaucoma-domain-adaptation && git pull
-   ```
-   Con `%autoreload 2` (incluido en la celda de configuración) el notebook usa el código nuevo sin reiniciar.
-5. Al terminar cada ejecución, **guardad el checkpoint y la fila de resultados en Drive** (`APIC/results/`). Las sesiones de Colab se cortan por inactividad y por tiempo máximo.
+**Leed `WORKFLOW.md` antes de programar nada.** Resumen:
 
-## 7. Normas para no pisarnos
-
-- **La lógica va en `src/`; los notebooks solo llaman a funciones.** Git fusiona bien los `.py` y muy mal los `.ipynb`.
-- **Cada uno tiene sus notebooks.** Nunca editéis dos personas el mismo notebook.
-- **Borrad las salidas de los notebooks antes de hacer commit** (*Clear All Outputs*).
-- **Commits pequeños y frecuentes**, y `pull` antes de empezar. Si vais a tocar un `.py` que lleva otra persona, avisad.
-- **Nada de datos, checkpoints ni tokens en Git.** El `.gitignore` ya los excluye.
-- **Mismas particiones, mismo preprocesado y semillas fijas para todos los experimentos** (`folds.csv` en Drive), para que la comparación sea justa.
+- Cada característica de `PROGRESS.md` se hace en su propia rama (`feat/F05-recorte-gamma`) y entra en `main` mediante una Pull Request revisada por otra persona. Nadie hace commit directamente en `main`.
+- Cada fichero de `src/` tiene un responsable, y los módulos se comunican con funciones de firma fija (los contratos de `WORKFLOW.md`).
+- Si usáis una IA para programar, pasadle `WORKFLOW.md` (o pedidle que lo lea). Muchos asistentes leen `AGENTS.md` automáticamente.
+- En Colab, para traer el código nuevo: `!git -C /content/glaucoma-domain-adaptation pull`. Con `%autoreload 2` no hace falta reiniciar.
+- Al terminar cada ejecución, el checkpoint y la fila de resultados se guardan en Drive (`APIC/results/`), porque Colab puede desconectarse.
 
 ## Reparto
 
 | Rol | Responsable | Ficheros principales |
 |---|---|---|
-| A: datos y normalización | _por decidir_ | `data.py`, `notebooks/00_prep` |
-| B: modelo base, cotas y alternativas | _por decidir_ | `models.py`, `train.py`, `notebooks/02_baselines` |
-| C: GDA, ablación y evaluación | _por decidir_ | `losses.py`, `evaluate.py`, `notebooks/01_domain_gap`, `notebooks/03_gda` |
+| A: datos y normalización | _por decidir_ | `data.py` |
+| B: modelo base, cotas y alternativas | _por decidir_ | `models.py`, `train.py`, `evaluate.py`, `methods/source.py`, `methods/coral.py`, `methods/dann.py` |
+| C: GDA, ablación y evaluación | _por decidir_ | `losses.py`, `domain.py`, `methods/gda.py` |

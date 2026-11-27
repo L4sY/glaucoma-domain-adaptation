@@ -1,0 +1,85 @@
+# Progreso del proyecto
+
+Lista de características de código, quién las hace y en qué estado están. El procedimiento para trabajar en una está en `WORKFLOW.md`, sección 5. Las tareas que no son código (memoria, exposición, correo a los tutores) se siguen en la *Checklist proyecto APIC* de Google Drive.
+
+**Cómo se actualiza:** cada persona edita **solo las filas de sus características**, dentro de su rama, y en la misma Pull Request que la característica. Así no hay conflictos.
+
+**Estados:** `Pendiente` · `En curso` · `En revisión` · `Hecho` · `Bloqueada`
+
+**Fechas clave:** 2/12 datos y modelo base listos · 8/12 resultados congelados · 12/12 entrega.
+
+**Reparto:** A = _por decidir_ · B = _por decidir_ · C = _por decidir_
+
+## Características
+
+### Semana 1 (hasta el 2/12): datos, modelo base y preparación
+
+| ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
+|---|---|---|---|---|---|---|---|
+| F01 | Estructura del repositorio, README y flujo de trabajo | — | 27/11 | — | `main` | Hecho | |
+| F02 | Carpeta `APIC/` en Drive con `data/` y `results/`, y datos originales descargados | A | 28/11 | — | — | Pendiente | No es código; marcar aquí al terminar |
+| F03 | GLEAM: carga de `SLO.jpg`, etiquetas a binario y partición oficial | A | 30/11 | F02 | | Pendiente | |
+| F04 | GAMMA: recorte centrado en el disco con la escala de GLEAM, 224×224 | A | 30/11 | F02 | | Pendiente | |
+| F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | A | 30/11 | F04 | | Pendiente | |
+| F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | A | 2/12 | F03, F04, F05 | | Pendiente | |
+| F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Pendiente | |
+| F08 | `train.run` con el método `source` y guardado en Drive | B | 1/12 | F07 | | Pendiente | Se puede probar con datos falsos hasta que esté F06 |
+| F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Pendiente | |
+| F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Pendiente | |
+| F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Pendiente | |
+| F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Pendiente | |
+| F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
+
+### Semana 2 (3/12 a 8/12): referencias y adaptación
+
+| ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
+|---|---|---|---|---|---|---|---|
+| F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | Pendiente | |
+| F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Pendiente | |
+| F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Pendiente | |
+| F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
+| F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F08, F11 | | Pendiente | |
+| F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
+| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | |
+| F21 | Método `coral` en los 5 folds | B | 5/12 | F08, F11 | | Pendiente | |
+| F22 | Método `dann` en los 5 folds | B | 6/12 | F08, F11 | | Pendiente | |
+| F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |
+| F24 | **Resultados congelados** | todos | 8/12 | F15–F23 | — | Pendiente | A partir de aquí no se lanza nada más |
+
+### Evaluación (9/12)
+
+| ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
+|---|---|---|---|---|---|---|---|
+| F25 | `bootstrap_ci` y `recovered_fraction`; tablas finales | B | 9/12 | F24 | | Pendiente | |
+| F26 | t-SNE antes y después de adaptar, con su distancia | C | 9/12 | F24 | | Pendiente | |
+
+### Extras (solo si sobra tiempo)
+
+| ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
+|---|---|---|---|---|---|---|---|
+| X1 | Tarea de 3 clases | — | — | F24 | | Pendiente | |
+| X2 | AdaBN, TENT o FDA | — | — | F24 | | Pendiente | |
+| X3 | Grad-CAM | — | — | F24 | | Pendiente | |
+| X4 | Segmentación de disco y copa | — | — | F24 | | Pendiente | |
+
+## Hecho cuando
+
+Criterio para dar cada característica por terminada.
+
+- **F02:** los tres ven `APIC/` en `/content/drive/MyDrive/APIC` desde Colab (acceso directo en *Mi unidad*).
+- **F03:** 720/240/240 imágenes en train/val/test; recuento de clases impreso y coherente (600 normales y 600 con glaucoma en total).
+- **F04:** recortes de todas las imágenes de GAMMA guardados; una figura con 8 recortes de GAMMA junto a 8 de GLEAM muestra la papila centrada y a escala parecida.
+- **F05:** `folds.csv` con una fila por imagen etiquetada de GAMMA y su fold; cada fold tiene una proporción de clases parecida.
+- **F06:** un lote de cada loader tiene la forma y el tipo del contrato; una figura muestra la misma imagen con las 4 normalizaciones.
+- **F07:** solo `layer4`, G/F y la cabeza tienen `requires_grad=True`; `model(x)` con `x` de `[2, 3, 224, 224]` da `[2, 2]`.
+- **F08:** un entrenamiento corto termina, guarda el checkpoint en Drive y añade una fila a `results.csv`.
+- **F09:** con etiquetas y probabilidades inventadas, las métricas coinciden con las de `sklearn`.
+- **F10:** 5 filas en `results.csv` con `method=source`, `norm=none`.
+- **F11:** todas las funciones del contrato existen y devuelven un escalar con gradiente.
+- **F12:** CORAL da 0 con dos lotes iguales; `ramp(0)=0` y `ramp(1)≈1`; `low_rank_loss` es menor para features parecidas que para aleatorias.
+- **F13:** con features de dos gaussianas separadas, `domain_acc` sale cerca de 1 y la distancia A cerca de 2; con la misma gaussiana, cerca de 0,5 y 0.
+- **F14:** tabla con `domain_acc`, distancia A y MMD para cada normalización, y un t-SNE por normalización.
+- **F15, F16, F20, F21, F22:** 5 filas en `results.csv` por cada combinación de método y normalización.
+- **F18, F19:** un entrenamiento corto en un fold termina y el registro muestra cada pérdida por separado.
+- **F25:** tabla final con AUC, sensibilidad y especificidad, sus intervalos y la fracción recuperada de cada método.
+- **F26:** figura de t-SNE de la cota inferior junto a la del mejor método, con la distancia A de cada uno.

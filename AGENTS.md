@@ -1,0 +1,10 @@
+# Instrucciones para asistentes de IA
+
+Antes de escribir o modificar código en este repositorio, lee y sigue **`WORKFLOW.md`**, en especial:
+
+- la sección 3 (qué ficheros puede tocar cada rol),
+- la sección 4 (contratos entre módulos, que no se cambian sin acuerdo),
+- la sección 6 (reglas del proyecto que no se pueden romper),
+- la sección 7 (pasos que debe seguir el asistente).
+
+El estado de cada característica está en **`PROGRESS.md`**. Pregunta siempre qué característica (`Fxx`) y qué rol (A, B o C) tiene la persona antes de empezar, y no trabajes en la rama `main`.
