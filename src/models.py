@@ -4,6 +4,13 @@ ResNet-50 preentrenada en ImageNet (IMAGENET1K_V2), congelada hasta layer3,
 con las capas congeladas en modo eval (BatchNorm sin actualizar).
 Se entrenan layer4, las subredes G y F (GDA) y la cabeza de clasificación.
 
+El entrenamiento tiene dos fases (WORKFLOW.md, regla 3):
+  - Fase 1 (build_model): con GLEAM se entrenan layer4, G, F y la cabeza.
+  - Fase 2 (set_phase2): la cabeza de clasificación se congela y solo se reentrena el extractor
+    de características con GLEAM y GAMMA sin etiqueta, desde G (variante "G") o desde layer4
+    (variante "layer4"). Así se conserva la frontera de decisión aprendida con las etiquetas de
+    GLEAM y la red solo aprende a sacar de GAMMA características que esa cabeza ya sabe leer.
+
 Estructura del modelo:
 
     imagen [B, 3, 224, 224]
@@ -89,12 +96,47 @@ def freeze_bn(model: nn.Module) -> None:
     model.train() vuelve a poner todas las capas en modo entrenamiento, y una BatchNorm en ese modo
     actualiza su media y varianza con cada lote aunque sus pesos estén congelados. Si los lotes
     mezclan GLEAM y GAMMA, esas estadísticas acabarían siendo una mezcla de los dos dominios.
+
+    Se consideran congeladas las BatchNorm cuyos pesos no tienen gradiente. En la fase 1 son las de
+    conv1 ... layer3; en la fase 2 con train_from="G" también entran las de layer4.
     """
-    backbone = model.backbone if hasattr(model, "backbone") else model
-    for name in FROZEN_LAYERS:
-        for module in getattr(backbone, name).modules():
-            if isinstance(module, nn.BatchNorm2d):
-                module.eval()
+    for module in model.modules():
+        if isinstance(module, nn.BatchNorm2d) and not module.weight.requires_grad:
+            module.eval()
+
+
+TRAIN_FROM = ("G", "layer4")   # variantes de la fase 2: desde qué capa se reentrena el extractor
+
+
+def set_phase2(model: nn.Module, train_from: str = "G") -> None:
+    """Prepara el modelo de la fase 1 para la adaptación (fase 2, cambio C5 de la memoria).
+
+    Congela la cabeza de clasificación y todo lo que hay antes de train_from:
+      - train_from="G":      se entrenan solo G y F.
+      - train_from="layer4": se entrenan layer4, G y F.
+    conv1 ... layer3 siguen congeladas en los dos casos, como en la fase 1.
+
+    Por qué la cabeza no se entrena: es lo único que se aprendió con etiquetas de glaucoma, y en
+    GAMMA no hay etiquetas con las que moverla de forma fiable. Las pérdidas Lc y Lw de GDA siguen
+    teniendo sentido: ya no cambian la cabeza, pero obligan al extractor a mantener separables
+    las clases de GLEAM mientras Llr y Ld lo acercan a GAMMA.
+
+    Requiere un modelo con G y F (build_model(gf=True)). Después de llamarla, crear el optimizador
+    con trainable_parameters(model) y llamar a freeze_bn tras cada model.train().
+    """
+    if train_from not in TRAIN_FROM:
+        raise ValueError(f"train_from debe ser uno de {TRAIN_FROM}, no {train_from!r}")
+    if not getattr(model, "gf", False):
+        raise ValueError("set_phase2 necesita un modelo con G y F: build_model(gf=True)")
+
+    entrenables = {"G": (model.G, model.F),
+                   "layer4": (model.backbone.layer4, model.G, model.F)}[train_from]
+    for param in model.parameters():
+        param.requires_grad = False
+    for modulo in entrenables:
+        for param in modulo.parameters():
+            param.requires_grad = True
+    freeze_bn(model)
 
 
 def trainable_parameters(model: nn.Module) -> list:

@@ -6,6 +6,8 @@ Autores: Marcos Muñoz Gámez, Iván Galiano Soro y Paula Artés Rodríguez.
 
 Se entrena un clasificador de glaucoma (sin glaucoma frente a glaucoma) con imágenes SLO de **GLEAM** (dominio fuente) y se adapta a retinografías en color de **GAMMA** (dominio objetivo) sin usar las etiquetas de GAMMA en el entrenamiento. El método principal es **GDA** (Madadi et al., 2024), comparado con normalización de imagen, Deep CORAL y DANN.
 
+El entrenamiento tiene **dos fases**. En la fase 1 el modelo aprende a clasificar solo con GLEAM. En la fase 2 se congela la cabeza de clasificación y solo se reentrena el extractor de características (G y F, o también `layer4`) con imágenes de GLEAM y de GAMMA sin etiqueta, para que aprenda patrones generales comunes a los dos tipos de imagen que el clasificador ya sabe interpretar.
+
 ---
 
 ## Estructura del repositorio
@@ -23,6 +25,7 @@ glaucoma-domain-adaptation/
 │   └── methods/          Un fichero por método: source, coral, dann (B) y gda (C)
 ├── notebooks/            Cada uno los suyos (A_*, B_*, C_*); solo llaman a funciones de src/
 │   └── 00_setup_colab.ipynb   Plantilla de la primera celda
+├── docs/GUIA.md          Idea del proyecto, datos reales, estado y siguientes pasos
 ├── WORKFLOW.md           Cómo trabajamos: ramas, contratos, reglas e instrucciones para la IA
 ├── PROGRESS.md           Características, responsables y estado
 ├── AGENTS.md             Indicación para asistentes de IA (remite a WORKFLOW.md)
@@ -85,7 +88,7 @@ La carpeta `APIC/` la comparte una persona. Los demás: en Google Drive, botón 
 
 ## 6. Cómo trabajamos
 
-**Leed `WORKFLOW.md` antes de programar nada.** Resumen:
+**Leed `docs/GUIA.md` (la idea, los datos reales y por dónde seguir) y `WORKFLOW.md` antes de programar nada.** Resumen de `WORKFLOW.md`:
 
 - Todos subimos a `main`: `git pull` antes de empezar y solo se sube código que funciona. Las pruebas se hacen en los notebooks, sin commits. Ramas solo para cambios grandes o arriesgados.
 - Cada fichero de `src/` tiene un responsable, y los módulos se comunican con funciones de firma fija (los contratos de `WORKFLOW.md`).
@@ -97,6 +100,6 @@ La carpeta `APIC/` la comparte una persona. Los demás: en Google Drive, botón 
 
 | Rol | Responsable | Ficheros principales |
 |---|---|---|
-| A: datos y normalización | _por decidir_ | `data.py` |
-| B: modelo base, cotas y alternativas | _por decidir_ | `models.py`, `train.py`, `evaluate.py`, `methods/source.py`, `methods/coral.py`, `methods/dann.py` |
-| C: GDA, ablación y evaluación | _por decidir_ | `losses.py`, `domain.py`, `methods/gda.py` |
+| A: datos y normalización | Paula Artés | `data.py` |
+| B: modelo base, cotas y alternativas | Marcos Muñoz | `models.py`, `train.py`, `evaluate.py`, `methods/source.py`, `methods/coral.py`, `methods/dann.py` |
+| C: GDA, ablación y evaluación | Iván Galiano | `losses.py`, `domain.py`, `methods/gda.py` |

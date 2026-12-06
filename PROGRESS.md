@@ -8,7 +8,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 
 **Fechas clave:** 2/12 datos y modelo base listos · 8/12 resultados congelados · 12/12 entrega.
 
-**Reparto:** A = _por decidir_ · B = _por decidir_ · C = _por decidir_
+**Reparto:** A = Paula · B = Marcos · C = Iván
 
 ## Características
 
@@ -23,12 +23,13 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | A | 30/11 | F04 | | Pendiente | |
 | F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | A | 2/12 | F03, F04, F05 | | Pendiente | |
 | F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab comprobar que descarga IMAGENET1K_V2 |
-| F08 | `train.run` con el método `source` y guardado en Drive | B | 1/12 | F07 | | Pendiente | Se puede probar con datos falsos hasta que esté F06 |
+| F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | Pendiente | Se puede probar con datos falsos hasta que esté F06 |
 | F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Hecho | Incluye ya `bootstrap_ci` y `recovered_fraction` (F25) |
 | F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Pendiente | |
 | F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
 | F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
 | F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
+| F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | En curso | `set_phase2` hecho y probado; falta usarla en `train.run` (F08) |
 
 ### Semana 2 (3/12 a 8/12): referencias y adaptación
 
@@ -38,11 +39,11 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Pendiente | |
 | F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Pendiente | |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
-| F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F08, F11 | | Pendiente | |
+| F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Pendiente | |
 | F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
-| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | |
-| F21 | Método `coral` en los 5 folds | B | 5/12 | F08, F11 | | Pendiente | |
-| F22 | Método `dann` en los 5 folds | B | 6/12 | F08, F11 | | Pendiente | |
+| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | Con las dos variantes de `train_from` |
+| F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | Pendiente | |
+| F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | Pendiente | |
 | F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |
 | F24 | **Resultados congelados** | todos | 8/12 | F15–F23 | — | Pendiente | A partir de aquí no se lanza nada más |
 
@@ -73,13 +74,14 @@ Criterio para dar cada característica por terminada.
 - **F06:** un lote de cada loader tiene la forma y el tipo del contrato; una figura muestra la misma imagen con las 4 normalizaciones.
 - **F07:** solo `layer4`, G/F y la cabeza tienen `requires_grad=True`; `model(x)` con `x` de `[2, 3, 224, 224]` da `[2, 2]`.
 - **F08:** un entrenamiento corto termina, guarda el checkpoint en Drive y añade una fila a `results.csv`.
+- **F27:** con pesos aleatorios, tras `set_phase2` la cabeza no tiene `requires_grad`; con `G` solo G y F lo tienen, y con `layer4` también `layer4`; un paso de entrenamiento no cambia los pesos de la cabeza.
 - **F09:** con etiquetas y probabilidades inventadas, las métricas coinciden con las de `sklearn`.
 - **F10:** 5 filas en `results.csv` con `method=source`, `norm=none`.
 - **F11:** todas las funciones del contrato existen y devuelven un escalar con gradiente.
 - **F12:** CORAL da 0 con dos lotes iguales; `ramp(0)=0` y `ramp(1)≈1`; `low_rank_loss` es menor para features parecidas que para aleatorias.
 - **F13:** con features de dos gaussianas separadas, `domain_acc` sale cerca de 1 y la distancia A cerca de 2; con la misma gaussiana, cerca de 0,5 y 0.
 - **F14:** tabla con `domain_acc`, distancia A y MMD para cada normalización, y un t-SNE por normalización.
-- **F15, F16, F20, F21, F22:** 5 filas en `results.csv` por cada combinación de método y normalización.
+- **F15, F16, F20, F21, F22:** 5 filas en `results.csv` por cada combinación de método y normalización (y de `train_from` en los métodos de adaptación).
 - **F18, F19:** un entrenamiento corto en un fold termina y el registro muestra cada pérdida por separado.
 - **F25:** tabla final con AUC, sensibilidad y especificidad, sus intervalos y la fracción recuperada de cada método.
 - **F26:** figura de t-SNE de la cota inferior junto a la del mejor método, con la distancia A de cada uno.

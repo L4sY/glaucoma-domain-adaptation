@@ -43,8 +43,8 @@ Trabajamos todos sobre `main`, sin Pull Requests ni revisiones obligatorias, par
 | Fichero | Responsable | Contenido |
 |---|---|---|
 | `src/data.py` | A | Carga, recortes, particiones, normalizaciones, aumentos |
-| `src/models.py` | B | ResNet-50 congelada hasta `layer3`, subredes G y F |
-| `src/train.py` | B | Bucle de entrenamiento común y registro de métodos |
+| `src/models.py` | B | ResNet-50 congelada hasta `layer3`, subredes G y F, congelación de la fase 2 |
+| `src/train.py` | B | Fase 1 (`train_source`), bucle común de la fase 2 y registro de métodos |
 | `src/evaluate.py` | B | Métricas, *bootstrap*, fracción recuperada |
 | `src/methods/source.py` | B | Cota inferior y oráculo (solo entropía cruzada) |
 | `src/methods/coral.py` | B | Deep CORAL |
@@ -88,6 +88,12 @@ def build_model(num_classes: int = 2, gf: bool = False) -> nn.Module:
 
 def freeze_bn(model: nn.Module) -> None:
     """Pone en eval() las BatchNorm de las capas congeladas. Se llama después de cada model.train()."""
+
+TRAIN_FROM = ("G", "layer4")   # variantes de la fase 2: desde qué capa se reentrena el extractor
+
+def set_phase2(model: nn.Module, train_from: str = "G") -> None:
+    """Prepara el modelo de la fase 1 para adaptar: congela la cabeza de clasificación y todo lo que
+    hay antes de train_from. train_from='G': se entrenan G y F. train_from='layer4': layer4, G y F."""
 ```
 
 ### `methods/*.py` (B y C)
@@ -98,7 +104,7 @@ def step(model, batch_src, batch_tgt, p: float, cfg: dict) -> tuple[torch.Tensor
     p = fracción del entrenamiento completada, en [0, 1].
     Devuelve (pérdida_total, {'nombre_pérdida': valor_float, ...}) para el registro."""
 ```
-`train.py` los registra en un diccionario: `METHODS = {"source": ..., "oracle": ..., "coral": ..., "dann": ..., "gda_a": ..., "gda_b": ..., "gda_c": ...}`.
+`train.py` los registra en un diccionario: `METHODS = {"source": ..., "oracle": ..., "coral": ..., "dann": ..., "gda_a": ..., "gda_b": ..., "gda_c": ...}`. Los métodos de adaptación (`coral`, `dann`, `gda_*`) se ejecutan en la fase 2, sobre el modelo de la fase 1 con la cabeza congelada, y con las dos variantes de `cfg["train_from"]`. Con la cabeza congelada, Lc y Lw siguen actuando: obligan al extractor a mantener separables las clases de GLEAM.
 
 ### `losses.py` (C)
 ```python
@@ -114,8 +120,14 @@ class GradReverse                                # inversión de gradiente para 
 ```python
 DEFAULT_CFG = {...}   # hiperparámetros fijos para todos los métodos
 
+def train_source(norm: str, cfg: dict | None = None) -> Path:
+    """Fase 1: entrena en GLEAM solo con Lc (selección con su validación), guarda el checkpoint en
+    Drive y devuelve su ruta. Se ejecuta una vez por normalización; su modelo es la cota inferior."""
+
 def run(method: str, norm: str, fold: int, cfg: dict | None = None) -> dict:
-    """Entrena, evalúa en el test de GAMMA del fold, guarda el checkpoint en Drive,
+    """source: evalúa el modelo de la fase 1. oracle: como en la especificación.
+    Métodos de adaptación: carga el modelo de la fase 1, llama a set_phase2(model, cfg["train_from"])
+    y entrena. Evalúa en el test de GAMMA del fold, guarda el checkpoint en Drive,
     añade una fila a results.csv y devuelve las métricas."""
 ```
 
@@ -137,7 +149,8 @@ def channel_histograms(loader_s, loader_t, path=None) -> None
 
 ### `results.csv` (en Drive, `APIC/results/`)
 Una fila por ejecución, con estas columnas en este orden:
-`fecha, autor, method, norm, fold, auc, acc, sens, spec, auc_ci_lo, auc_ci_hi, seed, commit, notas`
+`fecha, autor, method, train_from, norm, fold, auc, acc, sens, spec, auc_ci_lo, auc_ci_hi, seed, commit, notas`
+`train_from` es `G` o `layer4` en los métodos de adaptación y queda vacío en `source` y `oracle`.
 `commit` es el hash corto del código usado (`git rev-parse --short HEAD`), para saber qué versión dio cada resultado.
 
 ## 5. Pasos para implementar una característica
@@ -160,7 +173,7 @@ Vienen del documento de especificación y de las decisiones del grupo. Si veis c
 
 1. **Las etiquetas de GAMMA nunca se usan para entrenar ni para elegir nada** (hiperparámetros, épocas, normalización), salvo en el oráculo. Solo sirven para evaluar en el test de cada fold.
 2. **Todos los experimentos usan las mismas particiones** (`folds.csv`), el mismo preprocesado y la semilla `42` (`utils.set_seed`).
-3. **Backbone:** ResNet-50 de ImageNet (`IMAGENET1K_V2`) congelada hasta `layer3`, con las BatchNorm congeladas en `eval()`. Se entrenan `layer4`, G/F y la cabeza.
+3. **Backbone y dos fases:** ResNet-50 de ImageNet (`IMAGENET1K_V2`) congelada hasta `layer3`, con las BatchNorm congeladas en `eval()`. **Fase 1:** con GLEAM se entrenan `layer4`, G/F y la cabeza. **Fase 2 (adaptación):** la cabeza de clasificación se congela y solo se reentrena el extractor de características con GLEAM y GAMMA sin etiqueta: G y F (`train_from="G"`) o `layer4`, G y F (`train_from="layer4"`). Las dos variantes se ejecutan y se comparan en la memoria; no se elige una con etiquetas de GAMMA.
 4. **Imágenes de 224×224**, normalizadas con la media y la desviación de ImageNet. Precisión mixta en entrenamiento.
 5. **Hiperparámetros fijos para todos los métodos**, definidos en `train.DEFAULT_CFG`. Solo se ajustan con la validación de GLEAM.
 6. **En los métodos de adaptación se entrena un número fijo de iteraciones**: no hay etiquetas objetivo con las que decidir cuándo parar.

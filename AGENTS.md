@@ -1,6 +1,6 @@
 # Instrucciones para asistentes de IA
 
-Antes de escribir o modificar código en este repositorio, lee y sigue **`WORKFLOW.md`**, en especial:
+Antes de escribir o modificar código en este repositorio, lee **`docs/GUIA.md`** (idea del proyecto, entrenamiento en dos fases y estructura real de los datos) y sigue **`WORKFLOW.md`**, en especial:
 
 - la sección 3 (qué ficheros puede tocar cada rol),
 - la sección 4 (contratos entre módulos, que no se cambian sin acuerdo),
