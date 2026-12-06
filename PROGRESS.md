@@ -22,12 +22,12 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F04 | GAMMA: recorte centrado en el disco con la escala de GLEAM, 224×224 | A | 30/11 | F02 | | Pendiente | |
 | F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | A | 30/11 | F04 | | Pendiente | |
 | F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | A | 2/12 | F03, F04, F05 | | Pendiente | |
-| F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Pendiente | |
+| F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab comprobar que descarga IMAGENET1K_V2 |
 | F08 | `train.run` con el método `source` y guardado en Drive | B | 1/12 | F07 | | Pendiente | Se puede probar con datos falsos hasta que esté F06 |
-| F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Pendiente | |
+| F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Hecho | Incluye ya `bootstrap_ci` y `recovered_fraction` (F25) |
 | F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Pendiente | |
-| F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Pendiente | |
-| F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Pendiente | |
+| F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
+| F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
 | F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
 
 ### Semana 2 (3/12 a 8/12): referencias y adaptación
