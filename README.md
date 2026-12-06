@@ -15,7 +15,8 @@ El entrenamiento tiene **dos fases**. En la fase 1 el modelo aprende a clasifica
 ```
 glaucoma-domain-adaptation/
 ├── src/                  Código compartido (lo importan los notebooks)
-│   ├── data.py           A · Carga de GLEAM y GAMMA, recortes, particiones, normalizaciones
+│   ├── prep.py           B · Preparación de los datos en local (una vez): recorte del disco, folds
+│   ├── data.py           B · Carga de GLEAM y GAMMA, recortes, particiones, normalizaciones
 │   ├── models.py         B · ResNet-50 (congelada hasta layer3) y subredes G/F
 │   ├── train.py          B · Bucle de entrenamiento común y registro de métodos
 │   ├── evaluate.py       B · Métricas, bootstrap, fracción recuperada
@@ -25,13 +26,28 @@ glaucoma-domain-adaptation/
 │   └── methods/          Un fichero por método: source, coral, dann (B) y gda (C)
 ├── notebooks/            Cada uno los suyos (A_*, B_*, C_*); solo llaman a funciones de src/
 │   └── 00_setup_colab.ipynb   Plantilla de la primera celda
-├── docs/GUIA.md          Idea del proyecto, datos reales, estado y siguientes pasos
+├── docs/
+│   ├── GUIA.md           Idea del proyecto, datos reales, estado y siguientes pasos
+│   └── MEMORIA.md        Qué cambiar o añadir en la memoria, por sección
 ├── WORKFLOW.md           Cómo trabajamos: ramas, contratos, reglas e instrucciones para la IA
 ├── PROGRESS.md           Características, responsables y estado
-├── AGENTS.md             Indicación para asistentes de IA (remite a WORKFLOW.md)
+├── AGENTS.md             Indicación para asistentes de IA (a qué documento ir según la tarea)
 ├── requirements.txt      Dependencias que no trae Colab
 └── README.md
 ```
+
+### ¿Qué buscas? Mira aquí
+
+Cada dato está en un solo documento; los demás lo enlazan.
+
+| Busco... | Documento |
+|---|---|
+| Entender la idea, las dos fases y los datos reales | [`docs/GUIA.md`](docs/GUIA.md) |
+| Qué ficheros me tocan, los contratos entre módulos y las reglas | [`WORKFLOW.md`](WORKFLOW.md) |
+| Qué tarea hacer y en qué estado está cada una | [`PROGRESS.md`](PROGRESS.md) |
+| Qué cambiar o añadir en la memoria | [`docs/MEMORIA.md`](docs/MEMORIA.md) |
+| Qué comprueba cada prueba | [`docs/GUIA.md`](docs/GUIA.md), sección 5 |
+| Instalar, clonar y conectar Colab | Este README, secciones 1 a 5 |
 
 **Los datos, los checkpoints y los resultados no van en Git**, van en la carpeta compartida de Google Drive `APIC/`:
 
@@ -100,6 +116,6 @@ La carpeta `APIC/` la comparte una persona. Los demás: en Google Drive, botón 
 
 | Rol | Responsable | Ficheros principales |
 |---|---|---|
-| A: datos y normalización | Paula Artés | `data.py` |
-| B: modelo base, cotas y alternativas | Marcos Muñoz | `models.py`, `train.py`, `evaluate.py`, `methods/source.py`, `methods/coral.py`, `methods/dann.py` |
+| A: cotas con normalización de imagen (F16), Grad-CAM y memoria | Paula Artés | notebooks `A_*`, `gradcam.py` (extra), memoria siguiendo `docs/MEMORIA.md` |
+| B: datos, modelo base, dos fases, cotas, CORAL y DANN | Marcos Muñoz | `data.py`, `models.py`, `train.py`, `evaluate.py`, `methods/source.py`, `methods/coral.py`, `methods/dann.py` |
 | C: GDA, ablación y evaluación | Iván Galiano | `losses.py`, `domain.py`, `methods/gda.py` |

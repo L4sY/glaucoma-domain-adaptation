@@ -42,13 +42,15 @@ Trabajamos todos sobre `main`, sin Pull Requests ni revisiones obligatorias, par
 
 | Fichero | Responsable | Contenido |
 |---|---|---|
-| `src/data.py` | A | Carga, recortes, particiones, normalizaciones, aumentos |
+| `src/prep.py` | B | Preparación en local (una vez): GLEAM, recorte del disco de GAMMA, `folds.csv` |
+| `src/data.py` | B | Loaders, normalizaciones de imagen y aumentos |
 | `src/models.py` | B | ResNet-50 congelada hasta `layer3`, subredes G y F, congelación de la fase 2 |
 | `src/train.py` | B | Fase 1 (`train_source`), bucle común de la fase 2 y registro de métodos |
 | `src/evaluate.py` | B | Métricas, *bootstrap*, fracción recuperada |
 | `src/methods/source.py` | B | Cota inferior y oráculo (solo entropía cruzada) |
 | `src/methods/coral.py` | B | Deep CORAL |
 | `src/methods/dann.py` | B | DANN |
+| `src/gradcam.py` | A | Grad-CAM (extra X3), si da tiempo |
 | `src/methods/gda.py` | C | GDA y sus variantes de ablación |
 | `src/losses.py` | C | Pérdidas de adaptación |
 | `src/domain.py` | C | Distancia entre dominios y t-SNE |
@@ -57,13 +59,13 @@ Trabajamos todos sobre `main`, sin Pull Requests ni revisiones obligatorias, par
 
 **Si necesitas cambiar un fichero de otra persona**, avisa por el grupo y acordad quién lo cambia. Si solo necesitas una función nueva de ese módulo, pídesela a su responsable o déjala en tu rama dentro de tu propio fichero hasta que se mueva.
 
-Los notebooks se nombran con el rol delante: `A_00_prep.ipynb`, `C_01_domain_gap.ipynb`, `B_02_baselines.ipynb`, `C_03_gda.ipynb`.
+Los notebooks se nombran con el rol delante: `B_00_prep.ipynb`, `A_01_normalizacion.ipynb`, `C_01_domain_gap.ipynb`, `B_02_baselines.ipynb`, `C_03_gda.ipynb`.
 
 ## 4. Contratos entre módulos
 
 Son las funciones que unos módulos llaman de otros. **No se cambia el nombre, los argumentos ni lo que devuelven sin acordarlo los tres.** Si un contrato cambia, se actualiza aquí en el mismo commit y se avisa por el grupo.
 
-### `data.py` (A)
+### `data.py` (B)
 ```python
 NORMS = ("none", "gray", "green", "hist")
 
@@ -84,7 +86,9 @@ def get_gamma_loaders(norm: str, fold: int, batch_size: int = 32) -> dict:
 def build_model(num_classes: int = 2, gf: bool = False) -> nn.Module:
     """ResNet-50 ImageNet (IMAGENET1K_V2) congelada hasta layer3.
     gf=True añade las subredes G y F de GDA.
-    model.features(x) -> [B, 2048]; model.classify(f) -> logits [B, num_classes]; model(x) -> logits."""
+    model.features(x) -> [B, 2048]; model.embed(f) -> salida de F [B, 256];
+    model.classify(f) = model.head(model.embed(f)) -> logits [B, num_classes]; model(x) -> logits.
+    Las pérdidas de alineación (CORAL, DANN, Llr) se aplican sobre model.embed(...)."""
 
 def freeze_bn(model: nn.Module) -> None:
     """Pone en eval() las BatchNorm de las capas congeladas. Se llama después de cada model.train()."""
@@ -104,6 +108,8 @@ def step(model, batch_src, batch_tgt, p: float, cfg: dict) -> tuple[torch.Tensor
     p = fracción del entrenamiento completada, en [0, 1].
     Devuelve (pérdida_total, {'nombre_pérdida': valor_float, ...}) para el registro."""
 ```
+Si el método necesita módulos con parámetros propios (el discriminador de DANN o el de Lw en GDA), expone además `setup(model, cfg) -> dict[str, nn.Module]`. `train.py` los pasa a la GPU, los añade al optimizador (con `lr_mult_discriminator`) y se los da a `step` en `cfg["modules"]`. El método recibe también `cfg["method"]` (por ejemplo `"gda_b"`), para que un mismo fichero sirva para las tres variantes de GDA. GLEAM y GAMMA se pasan por la red **en un solo lote concatenado** en todos los métodos (ver `coral.py`).
+
 `train.py` los registra en un diccionario: `METHODS = {"source": ..., "oracle": ..., "coral": ..., "dann": ..., "gda_a": ..., "gda_b": ..., "gda_c": ...}`. Los métodos de adaptación (`coral`, `dann`, `gda_*`) se ejecutan en la fase 2, sobre el modelo de la fase 1 con la cabeza congelada, y con las dos variantes de `cfg["train_from"]`. Con la cabeza congelada, Lc y Lw siguen actuando: obligan al extractor a mantener separables las clases de GLEAM.
 
 ### `losses.py` (C)
@@ -129,7 +135,14 @@ def run(method: str, norm: str, fold: int, cfg: dict | None = None) -> dict:
     Métodos de adaptación: carga el modelo de la fase 1, llama a set_phase2(model, cfg["train_from"])
     y entrena. Evalúa en el test de GAMMA del fold, guarda el checkpoint en Drive,
     añade una fila a results.csv y devuelve las métricas."""
+
+def run_all(methods, norms, folds=range(5), train_froms=("G", "layer4"), cfg=None) -> None:
+    """Lanza las combinaciones que falten en results.csv (si Colab se corta, se vuelve a ejecutar)."""
+
+def load_run_model(method, norm, fold, train_from=None) -> nn.Module:
+    """Modelo ya entrenado de una ejecución, para t-SNE (F26) o Grad-CAM (X3)."""
 ```
+Checkpoints en `APIC/results/checkpoints/`: `source_<norm>.pt` (fase 1, modelo completo) y `<método>[_<train_from>]_<norm>_fold<k>.pt` (fase 2: solo las capas entrenadas). Las probabilidades del test de cada ejecución van a `APIC/results/predictions/`, para el bootstrap con los 5 folds juntos (F25). En la columna `notas` de `results.csv`, los métodos de adaptación guardan `gleam_val_auc`: el AUC en la validación de GLEAM tras adaptar (riesgo de la sección 5.7).
 
 ### `evaluate.py` (B)
 ```python

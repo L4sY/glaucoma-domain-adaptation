@@ -16,7 +16,7 @@ Estructura del modelo:
     imagen [B, 3, 224, 224]
       -> backbone (conv1 ... layer3 congeladas, layer4 entrenable)
       -> avgpool -> features [B, 2048]                 = model.features(x)
-      -> (solo si gf=True) G: 2048 -> 512 -> F: 512 -> 256
+      -> (solo si gf=True) G: 2048 -> 512 -> F: 512 -> 256    = model.embed(f)
       -> cabeza lineal -> logits [B, num_classes]      = model.classify(f)
 
 model(x) equivale a model.classify(model.features(x)).
@@ -72,9 +72,16 @@ class GlaucomaNet(nn.Module):
         """Salida de G (características generales). Con gf=False devuelve f tal cual."""
         return self.G(f)
 
+    def embed(self, f: torch.Tensor) -> torch.Tensor:
+        """Salida de F: las características que recibe la cabeza ([B, 256] con G y F).
+
+        Es donde se aplican las pérdidas de alineación (CORAL, DANN, Llr): en la fase 2 con
+        train_from="G" la ResNet-50 está congelada, así que solo G y F pueden acercar los dominios."""
+        return self.F(self.G(f))
+
     def classify(self, f: torch.Tensor) -> torch.Tensor:
         """De características [B, 2048] a logits [B, num_classes], pasando por G y F si existen."""
-        return self.head(self.F(self.G(f)))
+        return self.head(self.embed(f))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.classify(self.features(x))

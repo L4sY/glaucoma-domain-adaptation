@@ -8,7 +8,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 
 **Fechas clave:** 2/12 datos y modelo base listos · 8/12 resultados congelados · 12/12 entrega.
 
-**Reparto:** A = Paula · B = Marcos · C = Iván
+**Reparto (6/12):** A = Paula (cotas con normalización de imagen F16, Grad-CAM y memoria) · B = Marcos (datos, modelo, entrenamiento en dos fases, cotas, CORAL y DANN) · C = Iván (GDA, ablación y análisis del cambio de dominio)
 
 ## Características
 
@@ -17,19 +17,19 @@ Lista de características de código, quién las hace y en qué estado están. E
 | ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
 |---|---|---|---|---|---|---|---|
 | F01 | Estructura del repositorio, README y flujo de trabajo | — | 27/11 | — | `main` | Hecho | |
-| F02 | Carpeta `APIC/` en Drive con `data/` y `results/`, y datos originales descargados | A | 28/11 | — | — | Pendiente | No es código; marcar aquí al terminar |
-| F03 | GLEAM: carga de `SLO.jpg`, etiquetas a binario y partición oficial | A | 30/11 | F02 | | Pendiente | |
-| F04 | GAMMA: recorte centrado en el disco con la escala de GLEAM, 224×224 | A | 30/11 | F02 | | Pendiente | |
-| F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | A | 30/11 | F04 | | Pendiente | |
-| F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | A | 2/12 | F03, F04, F05 | | Pendiente | |
+| F02 | Carpeta `APIC/` en Drive con `data/` y `results/`, y datos originales descargados | B | 28/11 | — | — | En curso | Zips listos en `data/para_drive/` (gleam 32 MB, gamma 9 MB); falta subirlos a Drive |
+| F03 | GLEAM: carga de `SLO.jpg`, etiquetas a binario y partición oficial | B | 30/11 | F02 | | Hecho | `src/prep.py`: 720/240/240, 600 + 600 |
+| F04 | GAMMA: recorte centrado en el disco con la escala de GLEAM, 224×224 | B | 30/11 | F02 | | Hecho | Detección automática; 14 de 200 corregidas a mano (`MANUAL_CENTERS`); `crop_check.png` y `crop_sheet.jpg` |
+| F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | B | 30/11 | F04 | | Hecho | 5 folds de 20, estratificados por grado, 10 sanas por fold |
+| F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | B | 2/12 | F03, F04, F05 | | Hecho | Probado con los datos reales; `show_normalizations` para la figura |
 | F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab comprobar que descarga IMAGENET1K_V2 |
-| F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | Pendiente | Se puede probar con datos falsos hasta que esté F06 |
+| F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | En curso | Código hecho y probado en CPU; falta la prueba corta en Colab (`B_01_fases_y_cotas.ipynb`) |
 | F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Hecho | Incluye ya `bootstrap_ci` y `recovered_fraction` (F25) |
 | F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Pendiente | |
 | F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
 | F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
 | F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
-| F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | En curso | `set_phase2` hecho y probado; falta usarla en `train.run` (F08) |
+| F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | En curso | `run` ya hace la fase 2; falta la prueba corta en Colab |
 
 ### Semana 2 (3/12 a 8/12): referencias y adaptación
 
@@ -42,8 +42,8 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Pendiente | |
 | F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
 | F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | Con las dos variantes de `train_from` |
-| F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | Pendiente | |
-| F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | Pendiente | |
+| F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | En curso | `methods/coral.py` hecho; falta ejecutar |
+| F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | En curso | `methods/dann.py` hecho; falta ejecutar |
 | F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |
 | F24 | **Resultados congelados** | todos | 8/12 | F15–F23 | — | Pendiente | A partir de aquí no se lanza nada más |
 
@@ -60,7 +60,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 |---|---|---|---|---|---|---|---|
 | X1 | Tarea de 3 clases | — | — | F24 | | Pendiente | |
 | X2 | AdaBN, TENT o FDA | — | — | F24 | | Pendiente | |
-| X3 | Grad-CAM | — | — | F24 | | Pendiente | |
+| X3 | Grad-CAM | A | — | F24 | | Pendiente | |
 | X4 | Segmentación de disco y copa | — | — | F24 | | Pendiente | |
 
 ## Hecho cuando

@@ -72,13 +72,23 @@ GAMMA/
 - Tamaños variables (por ejemplo 1956x1934 y 2992x2000), fondo negro alrededor del círculo.
 
 ### Dos diferencias con la especificación (para la memoria)
+*Cómo reflejarlas en la memoria: ver [`MEMORIA.md`](MEMORIA.md), secciones 3.2, 3.4 y 5.3.*
+
 1. **Solo hay 200 retinografías públicas, no unas 300:** 100 etiquetadas y 100 sin etiqueta. En cada fold, la adaptación usa unas 180 imágenes sin etiqueta (las 100 sin etiqueta + 80 etiquetadas de los otros folds, sin mirar su etiqueta).
 2. **No hay máscaras de disco y copa** (cambio **C6**). El recorte de la papila se hará con **detección automática del disco óptico** (la zona más brillante del fondo de ojo), con el lado del recorte ajustado para que el disco ocupe la misma proporción que en GLEAM, y con una figura de comprobación (8 recortes de GAMMA junto a 8 de GLEAM).
 
-### Qué subir a Drive
-Solo lo necesario, para que copiar a Colab sea rápido:
-- `APIC/data/gleam.zip`: `all_samples/*/SLO.jpg`, `all_samples_label.csv` y los tres CSV de `split/` (train, val, test).
-- `APIC/data/gamma.zip`: `data/train`, `data/val` y `glaucoma_grading_training_GT.xlsx`.
+### Preparación y qué subir a Drive (hecho el 6/12)
+Los datos se preparan **una vez, en local**, con `src/prep.py` (no necesita PyTorch):
+```
+python -m src.prep <carpeta GLEAM> <carpeta GAMMA> data
+```
+Genera en `data/` (ignorada por Git) las carpetas `gleam/` y `gamma/` con las imágenes, `index.csv` y `folds.csv`, las figuras de comprobación `crop_check.png` y `crop_sheet.jpg`, y en `data/para_drive/` los dos zip que se suben a `APIC/data/`:
+- `gleam.zip` (32 MB): las 1200 SLO y `gleam/index.csv` (id, grado, etiqueta binaria, partición oficial).
+- `gamma.zip` (9 MB): los 200 recortes del disco (450×450), `gamma/index.csv` y `gamma/folds.csv`.
+
+**Recorte de GAMMA (C6).** La detección automática combina brillo local y densidad de vasos. En 14 de las 200 imágenes caía en una arcada vascular o en el halo del borde; su centro se corrigió a mano (`MANUAL_CENTERS` en `prep.py`, columna `manual` en `index.csv`). El lado del recorte es 5 veces el diámetro estimado del disco (0,11 del campo), para que el disco ocupe una proporción parecida a la de GLEAM.
+
+**Folds.** 5 folds de 20 imágenes, estratificados por grado (10 sanas y 10 con glaucoma en cada uno), semilla 42.
 
 ---
 
@@ -99,26 +109,28 @@ Solo lo necesario, para que copiar a Colab sea rápido:
 
 ## 5. Mapa del código
 
-**Reparto de roles:** **A (datos y normalización) = Paula** · **B (modelo base, entrenamiento, cotas, CORAL y DANN) = Marcos** · **C (GDA, ablación y análisis del cambio de dominio) = Iván**. `losses.py` y sus pruebas los escribió Marcos, pero su responsable a partir de ahora es el rol C.
+**Reparto de roles (6/12):** **A (cotas con normalización de imagen, Grad-CAM y memoria) = Paula** · **B (datos, modelo base, entrenamiento en dos fases, cotas, CORAL y DANN) = Marcos** · **C (GDA, ablación y análisis del cambio de dominio) = Iván**. `losses.py` y sus pruebas los escribió Marcos, pero su responsable a partir de ahora es el rol C.
 
 | Fichero | Rol | Estado | Qué contiene |
 |---|---|---|---|
-| `src/models.py` | B | Hecho | `build_model` (ResNet-50 + G/F + cabeza), `freeze_bn`, `set_phase2`, `trainable_parameters` |
+| `src/models.py` | B | Hecho | `build_model` (ResNet-50 + G/F + cabeza), `embed` (salida de F), `freeze_bn`, `set_phase2`, `trainable_parameters` |
 | `src/losses.py` | C | Hecho | `ramp`, `ld_loss`, `low_rank_loss` (Llr por ALM), `source_weights`, `weighted_ce`, `coral_loss`, `GradReverse`, `DomainDiscriminator`, `domain_loss` |
 | `src/evaluate.py` | B | Hecho | `predict`, `binary_metrics`, `bootstrap_ci`, `recovered_fraction` |
 | `src/utils.py` | todos | Hecho | Rutas de Drive, `set_seed`, `append_result` |
-| `tests/test_basico.py` | — | Hecho | 11 pruebas con tensores aleatorios (`python -m pytest tests -q`) |
-| `src/data.py` | A | Pendiente | Carga de GLEAM y GAMMA, recorte de la papila, `folds.csv`, normalizaciones, loaders |
-| `src/train.py` | B | Pendiente | `train_source` (fase 1) y `run` (bucle común, guardado en Drive) |
-| `src/methods/*.py` | B y C | Pendiente | Un `step()` por método: `source`, `gda` (a, b, c), `coral`, `dann` |
+| `tests/` | — | Hecho | 21 pruebas con datos sintéticos (`python -m pytest tests -q`) |
+| `src/prep.py` | B | Hecho | Preparación en local: GLEAM, recorte automático de GAMMA, `folds.csv`, figuras de comprobación |
+| `src/data.py` | B | Hecho | Loaders de GLEAM y GAMMA con las 4 normalizaciones y aumentos |
+| `src/train.py` | B | Hecho (falta probar en Colab) | `train_source` (fase 1), `run` (cotas y fase 2), `run_all` (lanza lo que falte), guardado en Drive |
+| `src/methods/source.py`, `coral.py`, `dann.py` | B | Hecho | Un `step()` por método (y `setup()` en DANN para el discriminador) |
+| `src/methods/gda.py` | C | Pendiente | `step()` de `gda_a`, `gda_b` y `gda_c` |
 | `src/domain.py` | C | Pendiente | Features, distancia A, MMD, t-SNE, histogramas |
 | `notebooks/` | cada uno | Solo plantilla | Notebooks que llaman a funciones de `src/` (sin lógica dentro) |
 
 Las firmas exactas de cada función están en `WORKFLOW.md`, sección 4. **No se cambian sin acordarlo.**
 
-### Qué comprueba cada prueba (`tests/test_basico.py`)
+### Qué comprueba cada prueba (`tests/`)
 
-Todas usan tensores aleatorios y pesos sin preentrenar (`pretrained=False`), así que no necesitan datos, internet ni GPU. Se ejecutan desde la raíz del repositorio con `python -m pytest tests -q` y deben dar `11 passed`.
+Todas usan datos sintéticos y pesos sin preentrenar (`pretrained=False`), así que no necesitan los datos reales, internet ni GPU. Se ejecutan desde la raíz del repositorio con `python -m pytest tests -q` y deben dar `21 passed`. Las pruebas 1 a 11 están en `tests/test_basico.py` y las 12 a 21 en `tests/test_datos_y_train.py`.
 
 | # | Prueba | Característica | Qué comprueba | Por qué importa |
 |---|---|---|---|---|
@@ -134,6 +146,14 @@ Todas usan tensores aleatorios y pesos sin preentrenar (`pretrained=False`), as�
 | 10 | `test_fase2_un_paso_no_mueve_la_cabeza` | F27 | Un paso real de entrenamiento en la fase 2 cambia `layer4` y sus BatchNorm, pero la cabeza queda idéntica | Comprueba C5 en la práctica, no solo con `requires_grad` |
 | 11 | `test_fase2_con_G_congela_bn_de_layer4` | F27 | Con `"G"`, tras `train()` + `freeze_bn`, las BatchNorm de `layer4` quedan en `eval()` | Una capa congelada no debe adaptar sus estadísticas a la mezcla de dominios |
 
+| 12 | `test_folds_estratificados_y_sin_repetir` | F05 | 5 folds de 20, 10 sanas por fold, cada imagen en uno solo y la misma partición al repetir | Regla 2: todos los métodos usan las mismas particiones |
+| 13 | `test_detecta_el_disco_en_una_retinografia_sintetica` | F04 | En una retinografía dibujada, con halo en el borde, `detect_disc` encuentra el disco | La pieza central de C6 |
+| 14 | `test_recorte_centrado_con_relleno` | F04 | El recorte tiene el lado pedido aunque el disco esté en el borde (se rellena de negro) | Los discos pegados al borde no rompen el recorte |
+| 15 | `test_normalizaciones_dan_tensor_del_contrato` | F06 | Con las 4 normalizaciones, en train y en test, sale un tensor float `[3, 224, 224]` | Contrato de `data.py` |
+| 16 | `test_ajuste_de_histograma_no_toca_el_fondo_negro` | F06 | El ajuste de histograma cambia el campo y deja negro el fondo | Si no, el fondo de GAMMA se llenaría de ruido de colores |
+| 17 | `test_particion_de_gamma_sin_fugas` | F05, F06 | En cada fold, test (20) no aparece en `target` (180) ni en `labeled` (80) | Regla 1: las etiquetas de test nunca se usan al adaptar |
+| 18-21 | `test_fase2_entrena_extractor_y_no_la_cabeza` | F21, F22, F27 | CORAL y DANN, con `G` y con `layer4`: cambian G/F (y el discriminador), no la cabeza ni `layer3`; `layer4` solo con `"layer4"` | C5 funcionando dentro del bucle real de entrenamiento |
+
 Al añadir una función nueva, añadid su prueba aquí y una fila a esta tabla.
 
 ---
@@ -142,13 +162,15 @@ Al añadir una función nueva, añadid su prueba aquí y una fila a esta tabla.
 
 Orden recomendado; cada paso desbloquea los siguientes. Los IDs son los de `PROGRESS.md`.
 
-1. **Datos a Drive (F02), Marcos (ya tiene los datos descargados).** Crear los dos zip ligeros de la sección 3 y subirlos a `APIC/data/`.
-2. **Preparación de datos (F03, F04, F05), Paula (A).** GLEAM con la partición oficial; recorte automático de GAMMA con su figura de comprobación; `folds.csv` estratificado sobre las 100 etiquetadas.
-3. **Loaders (F06), Paula (A).** `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones, según el contrato.
-4. **Fase 1 y cota inferior (F08, F10), Marcos (B).** `train_source`, `run("source", ...)` y guardado en Drive. Se puede escribir antes de tener los loaders, probándolo con tensores aleatorios.
-5. **Fase 2 en `run` (F27), Marcos (B).** Cargar el checkpoint de la fase 1, llamar a `set_phase2(model, cfg["train_from"])`, crear el optimizador con `trainable_parameters` y llamar a `freeze_bn` tras cada `model.train()`.
+1. ✅ **Preparación de datos (F03, F04, F05), Marcos.** Hecho en local con `src/prep.py` (sección 3).
+2. **Datos a Drive (F02), Marcos.** Subir `data/para_drive/gleam.zip` y `gamma.zip` a `APIC/data/` y compartir la carpeta `APIC/`.
+3. ✅ **Loaders (F06), Marcos.** `src/data.py`, probados con los datos reales.
+4. **Fase 1, cotas y alternativas en Colab (F08, F10, F15, F21, F22, F27), Marcos.** El código está hecho y probado en CPU; falta ejecutarlo en Colab con `notebooks/B_01_fases_y_cotas.ipynb` (primero la prueba corta).
+5. **GDA (F18, F19), Iván.** Escribir `step()` en `src/methods/gda.py` siguiendo `coral.py` y `dann.py`: un solo lote con GLEAM y GAMMA concatenados, pérdidas sobre `model.embed(...)` (salida de F), y si hace falta el discriminador para Lw, crearlo en `setup()`. `train.run` ya hace la fase 2 (carga la fase 1, `set_phase2`, optimizador, `freeze_bn`).
 6. **Experimento 0 (F13, F14), Iván (C)**, y elección de normalización con distancia A y MMD (F17), nunca con etiquetas de GAMMA.
 7. **GDA y su ablación (F18 a F20), Iván (C); CORAL y DANN (F21, F22), Marcos (B)**, con las dos variantes de `train_from`.
+8. **Cotas con normalización de imagen (F16), Paula (A)**, en cuanto estén F06 y F10: grises, canal verde e igualación de histograma.
+9. **Memoria, Paula (A)** con apoyo de todos: aplicar los puntos de [`MEMORIA.md`](MEMORIA.md) y redactar resultados según vayan saliendo. **Grad-CAM (X3), Paula (A)** si da tiempo.
 
 **Cómo probar sin datos:** todas las funciones de modelo, pérdidas y métricas tienen pruebas con tensores aleatorios. Al añadir una función nueva, añadid su prueba en `tests/`.
 
@@ -156,16 +178,7 @@ Orden recomendado; cada paso desbloquea los siguientes. Los IDs son los de `PROG
 
 ## 7. Cambios respecto a la especificación (para la memoria)
 
-| Cambio | Qué cambia | Secciones afectadas |
-|---|---|---|
-| C1 | Fecha de entrega | Ya registrado |
-| C2 | GDA no tiene código público: se reimplementa | Ya registrado |
-| C3 | Backbone congelado hasta `layer3` | Ya registrado |
-| C4 | Google Colab en lugar de las GPU de los portátiles | Ya registrado |
-| **C5** | Entrenamiento en dos fases; en la fase 2 la cabeza se congela y solo se reentrena el extractor (G y F, o también `layer4`); se comparan las dos variantes | 5.1, 5.2 y figura 5.1, 5.4.4, 5.7 |
-| **C6** | GAMMA público sin máscaras de disco y copa: recorte con detección automática del disco | 3.2, 3.4, 5.3 |
-
-Además hay que corregir un dato en 3.2 y 3.4: GAMMA tiene 100 imágenes etiquetadas y **100** sin etiqueta (no ~200).
+La lista de cambios (C1 a C6) y todo lo que hay que cambiar o añadir en cada sección de la memoria está en [`MEMORIA.md`](MEMORIA.md). Se mantiene solo allí para que no se desactualice.
 
 ---
 
