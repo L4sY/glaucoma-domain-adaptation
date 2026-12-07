@@ -37,7 +37,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 |---|---|---|---|---|---|---|---|
 | F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | Pendiente | |
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Pendiente | |
-| F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Pendiente | |
+| F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
 | F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Pendiente | |
 | F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
