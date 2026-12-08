@@ -25,7 +25,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab comprobar que descarga IMAGENET1K_V2 |
 | F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | En curso | Código hecho y probado en CPU; falta la prueba corta en Colab (`B_01_fases_y_cotas.ipynb`) |
 | F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Hecho | Incluye ya `bootstrap_ci` y `recovered_fraction` (F25) |
-| F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Pendiente | |
+| F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Hecho | |
 | F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
 | F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
 | F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
@@ -60,7 +60,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 |---|---|---|---|---|---|---|---|
 | X1 | Tarea de 3 clases | — | — | F24 | | Pendiente | |
 | X2 | AdaBN, TENT o FDA | — | — | F24 | | Pendiente | |
-| X3 | Grad-CAM | A | — | F24 | | Pendiente | |
+| X3 | Grad-CAM | A | — | F24 | | Hecho | |
 | X4 | Segmentación de disco y copa | — | — | F24 | | Pendiente | |
 
 ## Hecho cuando
