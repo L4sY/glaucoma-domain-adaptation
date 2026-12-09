@@ -58,8 +58,8 @@ DEFAULT_CFG = {
     "amp": True,                 # precisión mixta (solo con GPU)
     "seed": SEED,
     # Fase 1 (GLEAM)
-    "lr_source": 1e-3,
-    "epochs_source": 15,
+    "lr_source": 1e-2,
+    "epochs_source": 40,
     # Fase 2 (adaptación)
     "lr_adapt": 1e-3,
     "iters_adapt": 1000,
