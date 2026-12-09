@@ -17,19 +17,19 @@ Lista de características de código, quién las hace y en qué estado están. E
 | ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
 |---|---|---|---|---|---|---|---|
 | F01 | Estructura del repositorio, README y flujo de trabajo | — | 27/11 | — | `main` | Hecho | |
-| F02 | Carpeta `APIC/` en Drive con `data/` y `results/`, y datos originales descargados | B | 28/11 | — | — | Hecho | Zips listos en `data/para_drive/` (gleam 32 MB, gamma 9 MB); falta subirlos a Drive |
+| F02 | Carpeta `APIC/` en Drive con `data/` y `results/`, y datos originales descargados | B | 28/11 | — | — | Hecho | Zips subidos a `APIC/data/` el 7/12 (gleam 32 MB, gamma 9 MB) |
 | F03 | GLEAM: carga de `SLO.jpg`, etiquetas a binario y partición oficial | B | 30/11 | F02 | | Hecho | `src/prep.py`: 720/240/240, 600 + 600 |
 | F04 | GAMMA: recorte centrado en el disco con la escala de GLEAM, 224×224 | B | 30/11 | F02 | | Hecho | Detección automática; 14 de 200 corregidas a mano (`MANUAL_CENTERS`); `crop_check.png` y `crop_sheet.jpg` |
 | F05 | `folds.csv`: 5 particiones estratificadas de GAMMA | B | 30/11 | F04 | | Hecho | 5 folds de 20, estratificados por grado, 10 sanas por fold |
 | F06 | `get_gleam_loaders` y `get_gamma_loaders` con las 4 normalizaciones y aumentos | B | 2/12 | F03, F04, F05 | | Hecho | Probado con los datos reales; `show_normalizations` para la figura |
-| F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab comprobar que descarga IMAGENET1K_V2 |
-| F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | Hecho | La prueba corta funcionó (`B_01_fases_y_cotas.ipynb`) |
+| F07 | `build_model` y `freeze_bn` | B | 1/12 | — | | Hecho | Probado con pesos aleatorios; en Colab descarga IMAGENET1K_V2 sin problemas |
+| F08 | Fase 1: `train_source` y `train.run` con el método `source`, con guardado en Drive | B | 1/12 | F07 | | Hecho | La prueba corta funcionó (`B_01`). Configuración final: 40 épocas y lr 0,01, elegida con la validación de GLEAM (`A_02`); `DEFAULT_CFG` actualizado |
 | F09 | `predict` y `binary_metrics` | B | 1/12 | — | | Hecho | Incluye ya `bootstrap_ci` y `recovered_fraction` (F25) |
 | F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Hecho | |
 | F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
 | F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
 | F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
-| F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | Hecho | `run` ya hace la fase 2; falta la prueba corta en Colab |
+| F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | Hecho | Prueba corta en Colab el 7/12; usada en F21 y F22 |
 
 ### Semana 2 (3/12 a 8/12): referencias y adaptación
 
@@ -37,13 +37,13 @@ Lista de características de código, quién las hace y en qué estado están. E
 |---|---|---|---|---|---|---|---|
 | F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | Pendiente | |
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Hecho | |
-| F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | |
+| F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | Repetido el 8/12 con la fase 1 nueva. AUC GAMMA: gris 0,87, verde 0,86, histograma 0,89 |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
 | F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Pendiente | |
 | F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
 | F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | Con las dos variantes de `train_from` |
-| F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | En curso | `methods/coral.py` hecho; falta ejecutar |
-| F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | En curso | `methods/dann.py` hecho; falta ejecutar |
+| F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula). AUC GAMMA 0,86 (G) y 0,85 (layer4) |
+| F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula: folds 0 de layer4 y todos los de G; Marcos: folds 1–4 de layer4). AUC GAMMA 0,90 (G) y 0,89 (layer4) |
 | F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |
 | F24 | **Resultados congelados** | todos | 8/12 | F15–F23 | — | Pendiente | A partir de aquí no se lanza nada más |
 
@@ -51,7 +51,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 
 | ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
 |---|---|---|---|---|---|---|---|
-| F25 | `bootstrap_ci` y `recovered_fraction`; tablas finales | B | 9/12 | F24 | | Pendiente | |
+| F25 | `bootstrap_ci` y `recovered_fraction`; tablas finales | B | 9/12 | F24 | | Pendiente | Tablas de cotas, normalización, CORAL y DANN en la memoria (cap. 7); falta GDA|
 | F26 | t-SNE antes y después de adaptar, con su distancia | C | 9/12 | F24 | | Pendiente | |
 
 ### Extras (solo si sobra tiempo)
@@ -60,7 +60,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 |---|---|---|---|---|---|---|---|
 | X1 | Tarea de 3 clases | — | — | F24 | | Pendiente | |
 | X2 | AdaBN, TENT o FDA | — | — | F24 | | Pendiente | |
-| X3 | Grad-CAM | A | — | F24 | | Hecho | |
+| X3 | Grad-CAM | A | — | F24 | | Hecho | `src/gradcam.py` y `A_03_gradcam.ipynb`; figuras en `APIC/results/figuras`|
 | X4 | Segmentación de disco y copa | — | — | F24 | | Pendiente | |
 
 ## Hecho cuando
