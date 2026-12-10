@@ -71,6 +71,11 @@ DEFAULT_CFG = {
     "coral_weight": 1.0,
     "dann_weight": 1.0,
     "lr_mult_discriminator": 10.0,   # el discriminador aprende más rápido que el extractor
+    # GDA
+    "ld_weight": 1.0,       # peso de Ld (regularización de la salida en GAMMA)
+    "llr_weight": 1.0,      # peso de Llr (bajo rango)
+    "llr_lambda": 0.1,      # lambda de Llr: peso de ||E||_1 frente a ||Z||_*
+    "lw_threshold": 0.1,    # la ponderación de la fuente se activa si Llr > umbral (artículo: 0,1)
     # Registro
     "log_every": 50,
     "save_checkpoint": True,
