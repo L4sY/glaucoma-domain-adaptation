@@ -35,7 +35,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 
 | ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
 |---|---|---|---|---|---|---|---|
-| F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | Pendiente | |
+| F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | En curso | `notebooks/C_02_domain_gap.ipynb` listo (probado con datos sintéticos); falta ejecutarlo en Colab |
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Hecho | |
 | F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | Repetido el 8/12 con la fase 1 nueva. AUC GAMMA: gris 0,87, verde 0,86, histograma 0,89 |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
