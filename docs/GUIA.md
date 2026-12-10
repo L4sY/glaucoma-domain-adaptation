@@ -117,20 +117,20 @@ Genera en `data/` (ignorada por Git) las carpetas `gleam/` y `gamma/` con las im
 | `src/losses.py` | C | Hecho | `ramp`, `ld_loss`, `low_rank_loss` (Llr por ALM), `source_weights`, `weighted_ce`, `coral_loss`, `GradReverse`, `DomainDiscriminator`, `domain_loss` |
 | `src/evaluate.py` | B | Hecho | `predict`, `binary_metrics`, `bootstrap_ci`, `recovered_fraction` |
 | `src/utils.py` | todos | Hecho | Rutas de Drive, `set_seed`, `append_result` |
-| `tests/` | — | Hecho | 21 pruebas con datos sintéticos (`python -m pytest tests -q`) |
+| `tests/` | — | Hecho | 31 pruebas con datos sintéticos (`python -m pytest tests -q`) |
 | `src/prep.py` | B | Hecho | Preparación en local: GLEAM, recorte automático de GAMMA, `folds.csv`, figuras de comprobación |
 | `src/data.py` | B | Hecho | Loaders de GLEAM y GAMMA con las 4 normalizaciones y aumentos |
 | `src/train.py` | B | Hecho (falta probar en Colab) | `train_source` (fase 1), `run` (cotas y fase 2), `run_all` (lanza lo que falte), guardado en Drive |
 | `src/methods/source.py`, `coral.py`, `dann.py` | B | Hecho | Un `step()` por método (y `setup()` en DANN para el discriminador) |
-| `src/methods/gda.py` | C | Pendiente | `step()` de `gda_a`, `gda_b` y `gda_c` |
-| `src/domain.py` | C | Pendiente | Features, distancia A, MMD, t-SNE, histogramas |
+| `src/methods/gda.py` | C | Hecho | `setup()` (discriminador de la ponderación) y `step()` de `gda_a`, `gda_b` y `gda_c` |
+| `src/domain.py` | C | Hecho | Features (2048 y salida de F), loaders sin aumentos, distancia A, MMD, t-SNE, histogramas |
 | `notebooks/` | cada uno | Solo plantilla | Notebooks que llaman a funciones de `src/` (sin lógica dentro) |
 
 Las firmas exactas de cada función están en `WORKFLOW.md`, sección 4. **No se cambian sin acordarlo.**
 
 ### Qué comprueba cada prueba (`tests/`)
 
-Todas usan datos sintéticos y pesos sin preentrenar (`pretrained=False`), así que no necesitan los datos reales, internet ni GPU. Se ejecutan desde la raíz del repositorio con `python -m pytest tests -q` y deben dar `21 passed`. Las pruebas 1 a 11 están en `tests/test_basico.py` y las 12 a 21 en `tests/test_datos_y_train.py`.
+Todas usan datos sintéticos y pesos sin preentrenar (`pretrained=False`), así que no necesitan los datos reales, internet ni GPU. Se ejecutan desde la raíz del repositorio con `python -m pytest tests -q` y deben dar `31 passed`. Las pruebas 1 a 11 están en `tests/test_basico.py`, las 12 a 21 en `tests/test_datos_y_train.py`, las 22 a 27 en `tests/test_gda.py` y las 28 a 31 en `tests/test_domain.py`. En Colab con GPU, las 18-21 fallan porque crean el modelo en CPU y `_fit` manda los lotes a la GPU; se ejecutan con `CUDA_VISIBLE_DEVICES="" python -m pytest tests -q`.
 
 | # | Prueba | Característica | Qué comprueba | Por qué importa |
 |---|---|---|---|---|
@@ -153,6 +153,11 @@ Todas usan datos sintéticos y pesos sin preentrenar (`pretrained=False`), así 
 | 16 | `test_ajuste_de_histograma_no_toca_el_fondo_negro` | F06 | El ajuste de histograma cambia el campo y deja negro el fondo | Si no, el fondo de GAMMA se llenaría de ruido de colores |
 | 17 | `test_particion_de_gamma_sin_fugas` | F05, F06 | En cada fold, test (20) no aparece en `target` (180) ni en `labeled` (80) | Regla 1: las etiquetas de test nunca se usan al adaptar |
 | 18-21 | `test_fase2_entrena_extractor_y_no_la_cabeza` | F21, F22, F27 | CORAL y DANN, con `G` y con `layer4`: cambian G/F (y el discriminador), no la cabeza ni `layer3`; `layer4` solo con `"layer4"` | C5 funcionando dentro del bucle real de entrenamiento |
+| 22-27 | `test_gda_entrena_extractor_y_no_la_cabeza` | F18, F19 | `gda_a`, `gda_b` y `gda_c`, con `G` y con `layer4`: cambian G/F, no la cabeza; `layer4` solo con `"layer4"`; el discriminador solo cambia en `gda_c`; cada pérdida se registra por separado | GDA respeta C5 y su ablación activa solo las pérdidas de cada variante |
+| 28 | `test_distancia_con_dominios_separados` | F13 | Con dos gaussianas separadas, `domain_acc` > 0,95, distancia A > 1,8 y MMD claramente positivo | Que las medidas detectan un cambio de dominio cuando lo hay |
+| 29 | `test_distancia_con_el_mismo_dominio` | F13 | Con la misma gaussiana, `domain_acc` cerca de 0,5, distancia A cerca de 0 y MMD cerca de 0 | Que no se inventan distancia donde no la hay (por eso se equilibran los dominios) |
+| 30 | `test_extraccion_de_features_y_de_la_salida_de_F` | F13 | `extract_features` da `[N, 2048]` y `extract_embeddings` `[N, 256]`, con lotes `(x, y)` o solo `x`, y el modelo vuelve al modo en que estaba | Contrato de `domain.py` y que no deja el modelo en `eval()` a mitad de un entrenamiento |
+| 31 | `test_figuras_se_guardan` | F13 | `plot_tsne` y `channel_histograms` terminan y guardan la figura, con fondo negro en la imagen | Las figuras del experimento 0 y de F26 |
 
 Al añadir una función nueva, añadid su prueba aquí y una fila a esta tabla.
 
