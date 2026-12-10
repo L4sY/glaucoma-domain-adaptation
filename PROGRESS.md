@@ -35,13 +35,13 @@ Lista de características de código, quién las hace y en qué estado están. E
 
 | ID | Característica | Rol | Límite | Depende de | Rama | Estado | Notas |
 |---|---|---|---|---|---|---|---|
-| F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | En curso | `notebooks/C_02_domain_gap.ipynb` listo (probado con datos sintéticos); falta ejecutarlo en Colab |
+| F14 | Experimento 0: distancia entre dominios con cada normalización | C | 3/12 | F06, F13 | | Hecho | Ejecutado el 10/12 en local (RTX 4060). Dominios casi separables con cualquier normalización (dA ≈ 2); `gray` es la que más acerca (MMD 0,15 frente a 0,29 sin normalizar). `APIC/results/domain_gap.csv` y `figuras/dominio/` |
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Hecho | |
 | F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | Repetido el 8/12 con la fase 1 nueva. AUC GAMMA: gris 0,87, verde 0,86, histograma 0,89 |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
 | F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Hecho | Código de Paula. Prueba corta en Colab (T4) el 10/12: ~6 s / 20 iteraciones |
 | F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Hecho | Código de Paula. Prueba corta: ~24 s / 20 iteraciones (Llr); con Llr ≈ 0,6 el umbral 0,1 deja Lw siempre activa |
-| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | En curso | Con las dos variantes de `train_from`. `G` lanzada el 10/12 (Iván), con `norm=none` como CORAL y DANN |
+| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Hecho | Con `norm=none`. `G` en Colab (Iván, 10/12); `layer4` en local con RTX 4060 (Iván, 10/12). AUC medio por fold, G / layer4: gda_a 0,53 / 0,59; gda_b 0,71 / 0,59; gda_c 0,73 / 0,74. Especificidad alta y sensibilidad 0–0,4: Ld lleva las probabilidades de GAMMA a 0,5 |
 | F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula). AUC GAMMA 0,86 (G) y 0,85 (layer4) |
 | F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula: folds 0 de layer4 y todos los de G; Marcos: folds 1–4 de layer4). AUC GAMMA 0,90 (G) y 0,89 (layer4) |
 | F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |
