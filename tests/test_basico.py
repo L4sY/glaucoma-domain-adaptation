@@ -108,3 +108,20 @@ def test_fase2_con_G_congela_bn_de_layer4():
     set_phase2(m, "G")
     m.train(); freeze_bn(m)
     assert not m.backbone.layer4[0].bn1.training
+
+
+def test_tabla_final_junta_folds(tmp_path):
+    from src.evaluate import final_table, format_table, prediction_file
+    rng = np.random.default_rng(0)
+    for method, tf, ruido in (("source", "", 1.0), ("oracle", "", 0.1), ("dann", "G", 0.5)):
+        for fold in range(5):
+            y = np.r_[np.zeros(10), np.ones(10)].astype(int)
+            p = np.clip(0.5 + (y - 0.5) * 0.4 + rng.normal(0, ruido * 0.3, 20), 0, 1)
+            np.savetxt(prediction_file(tmp_path, method, "none", fold, tf), np.c_[y, p],
+                       delimiter=",", header="y_true,y_prob", comments="", fmt=["%d", "%.6f"])
+    df = final_table(tmp_path, [("source", "", "none"), ("dann", "G", "none"), ("oracle", "", "none")],
+                     n_boot=200)
+    assert list(df["n"]) == [100, 100, 100]
+    assert df["recuperado"].iloc[0] == 0 and abs(df["recuperado"].iloc[2] - 1) < 1e-9
+    assert (df["auc_lo"] <= df["auc"]).all() and (df["auc"] <= df["auc_hi"]).all()
+    assert len(format_table(df)) == 3
