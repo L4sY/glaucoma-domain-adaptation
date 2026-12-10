@@ -28,7 +28,7 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F10 | Cota inferior sin normalizar en los 5 folds | B | 2/12 | F06, F08, F09 | | Hecho | |
 | F11 | Pérdidas de `losses.py` | C | 2/12 | — | | Hecho | Ecuaciones de Madadi et al. (2024); decisiones propias marcadas en los docstrings |
 | F12 | Pruebas de las pérdidas con tensores aleatorios | C | 2/12 | F11 | | Hecho | `python -m pytest tests -q` |
-| F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Pendiente | |
+| F13 | `extract_features`, `domain_distance`, `plot_tsne` y `channel_histograms` | C | 2/12 | F07 | | Hecho | `src/domain.py` y `tests/test_domain.py`. Añade `extract_embeddings` (salida de F, para F26) y `domain_loaders` (GLEAM test y las 200 de GAMMA, sin aumentos) |
 | F27 | Fase 2: `set_phase2` (cabeza congelada, variantes `G` y `layer4`) y carga del checkpoint de la fase 1 en `train.run` | B | — | F07, F08 | | Hecho | Prueba corta en Colab el 7/12; usada en F21 y F22 |
 
 ### Semana 2 (3/12 a 8/12): referencias y adaptación
@@ -39,9 +39,9 @@ Lista de características de código, quién las hace y en qué estado están. E
 | F15 | Cota superior: método `oracle` en los 5 folds | B | 3/12 | F10 | | Hecho | |
 | F16 | Cota inferior con grises, canal verde e histograma | A | 3/12 | F10 | | Hecho | Repetido el 8/12 con la fase 1 nueva. AUC GAMMA: gris 0,87, verde 0,86, histograma 0,89 |
 | F17 | Elegir la normalización para GDA según F14 | todos | 4/12 | F14 | — | Pendiente | Anotar aquí la elegida |
-| F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Pendiente | |
-| F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Pendiente | |
-| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | Pendiente | Con las dos variantes de `train_from` |
+| F18 | Método `gda_a` (Lc + Ld) | C | 4/12 | F11, F27 | | Hecho | Código de Paula. Prueba corta en Colab (T4) el 10/12: ~6 s / 20 iteraciones |
+| F19 | Métodos `gda_b` (+ Llr) y `gda_c` (+ ponderación) | C | 5/12 | F18 | | Hecho | Código de Paula. Prueba corta: ~24 s / 20 iteraciones (Llr); con Llr ≈ 0,6 el umbral 0,1 deja Lw siempre activa |
+| F20 | Ablación de GDA (a, b, c) en los 5 folds | C | 6/12 | F17, F19 | | En curso | Con las dos variantes de `train_from`. `G` lanzada el 10/12 (Iván), con `norm=none` como CORAL y DANN |
 | F21 | Método `coral` en los 5 folds | B | 5/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula). AUC GAMMA 0,86 (G) y 0,85 (layer4) |
 | F22 | Método `dann` en los 5 folds | B | 6/12 | F11, F27 | | Hecho | Ejecutado el 9/12 desde B_01 (Paula: folds 0 de layer4 y todos los de G; Marcos: folds 1–4 de layer4). AUC GAMMA 0,90 (G) y 0,89 (layer4) |
 | F23 | Repetir las ejecuciones fallidas | todos | 7/12 | — | — | Pendiente | |

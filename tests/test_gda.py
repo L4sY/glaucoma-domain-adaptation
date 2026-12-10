@@ -8,7 +8,7 @@ import torch
 
 from src.methods import gda
 from src.models import build_model, set_phase2
-from src.train import _fit, make_cfg
+from src.train import _fit, device, make_cfg
 
 
 @pytest.mark.parametrize("variant", ["gda_a", "gda_b", "gda_c"])
@@ -17,11 +17,11 @@ def test_gda_entrena_extractor_y_no_la_cabeza(variant, train_from):
     """Unos pasos de cada variante de GDA cambian G y F, no la cabeza congelada ni las capas que
     no tocan según train_from; el discriminador solo cambia en gda_c, que es la que lo usa."""
     torch.manual_seed(0)
-    model = build_model(gf=True, pretrained=False)
+    model = build_model(gf=True, pretrained=False).to(device())   # _fit manda los lotes a la GPU si hay
     set_phase2(model, train_from)
     before = {k: v.clone() for k, v in model.state_dict().items()}
     cfg = make_cfg({"num_workers": 0, "log_every": 100, "amp": False})
-    modules = gda.setup(model, cfg)
+    modules = {k: m.to(device()) for k, m in gda.setup(model, cfg).items()}
     disc_before = {k: v.clone() for k, v in modules["disc"].state_dict().items()}
     src = iter([(torch.randn(8, 3, 64, 64), torch.tensor([0, 1] * 4))] * 2)
     tgt = iter([torch.randn(8, 3, 64, 64)] * 2)
